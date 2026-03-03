@@ -4,7 +4,7 @@
   "title": "Colour Extract",
   "description": "Paste any text containing CSS colour values and see a visual list of all colours found. Supports hex, rgb/rgba, and hsl/hsla formats.",
   "icon": "extension-icon.png",
-  "author": "alexsmith1095",
+  "author": "arsmth",
   "platforms": [
     "macOS",
     "Windows"
