@@ -58,58 +58,61 @@ export default function ColourCollection() {
 
       {colours.length > 0 && (
         <List.Section title="Colour Collection" subtitle={subtitle}>
-          {colours.map((colour) => (
-            <List.Item
-              key={colour.hex}
-              icon={{ source: colourSwatch(colour.hex) }}
-              title={colour.value}
-              subtitle={colour.hex !== colour.value.toLowerCase() ? colour.hex : undefined}
-              accessories={[{ tag: formatLabel(colour.value) }]}
-              actions={
-                <ActionPanel>
-                  <ActionPanel.Section title="Copy">
-                    <Action.CopyToClipboard title="Copy Original Value" content={colour.value} />
-                    <Action.CopyToClipboard
-                      title="Copy as Hex"
-                      content={colour.hex}
-                      shortcut={{ modifiers: ["cmd"], key: "h" }}
-                    />
-                    <Action.CopyToClipboard
-                      title="Copy as RGB"
-                      content={toRgbString(colour.value)}
-                      shortcut={{ modifiers: ["cmd"], key: "r" }}
-                    />
-                    <Action.CopyToClipboard
-                      title="Copy as HSL"
-                      content={toHslString(colour.value)}
-                      shortcut={{ modifiers: ["cmd"], key: "l" }}
-                    />
-                    <Action.CopyToClipboard
-                      title="Copy as OKLCH"
-                      content={toOklchString(colour.value)}
-                      shortcut={{ modifiers: ["cmd"], key: "o" }}
-                    />
-                  </ActionPanel.Section>
-                  <ActionPanel.Section title="Manage">
-                    <Action
-                      title="Remove Colour"
-                      icon={Icon.Trash}
-                      style={Action.Style.Destructive}
-                      shortcut={{ modifiers: ["ctrl"], key: "x" }}
-                      onAction={() => handleRemove(colour)}
-                    />
-                    <Action
-                      title="Clear All Colours"
-                      icon={Icon.Trash}
-                      style={Action.Style.Destructive}
-                      shortcut={{ modifiers: ["ctrl", "shift"], key: "x" }}
-                      onAction={handleClearAll}
-                    />
-                  </ActionPanel.Section>
-                </ActionPanel>
-              }
-            />
-          ))}
+          {colours
+            .slice()
+            .reverse()
+            .map((colour) => (
+              <List.Item
+                key={colour.hex}
+                icon={{ source: colourSwatch(colour.hex) }}
+                title={colour.value}
+                subtitle={colour.hex !== colour.value.toLowerCase() ? colour.hex : undefined}
+                accessories={[{ tag: formatLabel(colour.value) }]}
+                actions={
+                  <ActionPanel>
+                    <ActionPanel.Section title="Copy">
+                      <Action.CopyToClipboard title="Copy Original Value" content={colour.value} />
+                      <Action.CopyToClipboard
+                        title="Copy as Hex"
+                        content={colour.hex}
+                        shortcut={{ modifiers: ["cmd"], key: "h" }}
+                      />
+                      <Action.CopyToClipboard
+                        title="Copy as RGB"
+                        content={toRgbString(colour.value)}
+                        shortcut={{ modifiers: ["cmd"], key: "r" }}
+                      />
+                      <Action.CopyToClipboard
+                        title="Copy as HSL"
+                        content={toHslString(colour.value)}
+                        shortcut={{ modifiers: ["cmd"], key: "l" }}
+                      />
+                      <Action.CopyToClipboard
+                        title="Copy as OKLCH"
+                        content={toOklchString(colour.value)}
+                        shortcut={{ modifiers: ["cmd"], key: "o" }}
+                      />
+                    </ActionPanel.Section>
+                    <ActionPanel.Section title="Manage">
+                      <Action
+                        title="Remove Colour"
+                        icon={Icon.Trash}
+                        style={Action.Style.Destructive}
+                        shortcut={{ modifiers: ["ctrl"], key: "x" }}
+                        onAction={() => handleRemove(colour)}
+                      />
+                      <Action
+                        title="Clear All Colours"
+                        icon={Icon.Trash}
+                        style={Action.Style.Destructive}
+                        shortcut={{ modifiers: ["ctrl", "shift"], key: "x" }}
+                        onAction={handleClearAll}
+                      />
+                    </ActionPanel.Section>
+                  </ActionPanel>
+                }
+              />
+            ))}
         </List.Section>
       )}
     </List>
