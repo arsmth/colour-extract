@@ -1,5 +1,5 @@
 import { Action, ActionPanel, getSelectedText, Icon, List } from "@raycast/api";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   addToCollection,
   colourSwatch,
@@ -19,27 +19,31 @@ export default function ExtractColours(props: { arguments: { text?: string } }) 
   const [colours, setColours] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const load = useCallback(async () => {
-    const argText = props.arguments.text?.trim();
-    let text = argText || "";
-    if (!text) {
-      try {
-        text = await getSelectedText();
-      } catch {
-        // no selection available
-      }
-    }
-    const found = extractColours(text);
-    if (found.length > 0) {
-      await addToCollection(found);
-    }
-    setColours(found);
-    setIsLoading(false);
-  }, [props.arguments.text]);
-
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    (async () => {
+      const argText = props.arguments.text?.trim();
+      let text = argText || "";
+      if (!text) {
+        try {
+          text = await getSelectedText();
+        } catch {
+          // no selection available
+        }
+      }
+      const found = extractColours(text);
+      if (found.length > 0) {
+        await addToCollection(found);
+      }
+      if (!cancelled) {
+        setColours(found);
+        setIsLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const subtitle = `${colours.length} colour${colours.length === 1 ? "" : "s"} found`;
 
