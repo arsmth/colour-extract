@@ -27,6 +27,12 @@
           "required": false
         }
       ]
+    },
+    {
+      "name": "colour-collection",
+      "title": "Colour Collection",
+      "description": "Browse all previously extracted colours.",
+      "mode": "view"
     }
   ],
   "dependencies": {
