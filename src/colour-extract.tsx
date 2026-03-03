@@ -71,7 +71,7 @@ export default function ExtractColours(props: { arguments: { text?: string } }) 
                 actions={
                   <ActionPanel>
                     <ActionPanel.Section title="Copy">
-                      <Action.CopyToClipboard title="Copy Original Value" content={colour} />
+                      <Action.CopyToClipboard title={`Copy as ${formatLabel(colour)}`} content={colour} />
                       <Action.CopyToClipboard
                         title="Copy as Hex"
                         content={hex}

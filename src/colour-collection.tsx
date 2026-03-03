@@ -71,7 +71,7 @@ export default function ColourCollection() {
                 actions={
                   <ActionPanel>
                     <ActionPanel.Section title="Copy">
-                      <Action.CopyToClipboard title="Copy Original Value" content={colour.value} />
+                      <Action.CopyToClipboard title={`Copy as ${formatLabel(colour.value)}`} content={colour.value} />
                       <Action.CopyToClipboard
                         title="Copy as Hex"
                         content={colour.hex}
