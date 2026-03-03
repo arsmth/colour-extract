@@ -11,10 +11,6 @@ import {
   toRgbString,
 } from "./colours";
 
-// ---------------------------------------------------------------------------
-// Command
-// ---------------------------------------------------------------------------
-
 export default function ExtractColours(props: { arguments: { text?: string } }) {
   const [colours, setColours] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -94,7 +90,7 @@ export default function ExtractColours(props: { arguments: { text?: string } }) 
                       />
                     </ActionPanel.Section>
                     <ActionPanel.Section title="Paste">
-                      <Action.Paste title="Paste Original Value" content={colour} />
+                      <Action.Paste title={`Paste as ${formatLabel(colour)}`} content={colour} />
                       <Action.Paste
                         title="Paste as Hex"
                         content={hex}
