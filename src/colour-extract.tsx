@@ -1,6 +1,15 @@
 import { Action, ActionPanel, getSelectedText, Icon, List } from "@raycast/api";
 import { useCallback, useEffect, useState } from "react";
-import { addToCollection, colourSwatch, extractColours, formatLabel, toHex, toHslString, toRgbString } from "./colours";
+import {
+  addToCollection,
+  colourSwatch,
+  extractColours,
+  formatLabel,
+  toHex,
+  toHslString,
+  toOklchString,
+  toRgbString,
+} from "./colours";
 
 // ---------------------------------------------------------------------------
 // Command
@@ -74,6 +83,11 @@ export default function ExtractColours(props: { arguments: { text?: string } }) 
                         content={toHslString(colour)}
                         shortcut={{ modifiers: ["cmd"], key: "l" }}
                       />
+                      <Action.CopyToClipboard
+                        title="Copy as OKLCH"
+                        content={toOklchString(colour)}
+                        shortcut={{ modifiers: ["cmd"], key: "o" }}
+                      />
                     </ActionPanel.Section>
                     <ActionPanel.Section title="Paste">
                       <Action.Paste title="Paste Original Value" content={colour} />
@@ -91,6 +105,11 @@ export default function ExtractColours(props: { arguments: { text?: string } }) 
                         title="Paste as HSL"
                         content={toHslString(colour)}
                         shortcut={{ modifiers: ["cmd", "shift"], key: "l" }}
+                      />
+                      <Action.Paste
+                        title="Paste as OKLCH"
+                        content={toOklchString(colour)}
+                        shortcut={{ modifiers: ["cmd", "shift"], key: "o" }}
                       />
                     </ActionPanel.Section>
                   </ActionPanel>

@@ -12,6 +12,7 @@ const COLOUR_PATTERNS = [
   /(?<![#0-9a-fA-F])[0-9a-fA-F]{6}(?![0-9a-fA-F])/g,
   /rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(?:,\s*(?:0|1|0?\.\d+))?\s*\)/gi,
   /hsla?\(\s*\d{1,3}\s*,\s*\d{1,3}%\s*,\s*\d{1,3}%\s*(?:,\s*(?:0|1|0?\.\d+))?\s*\)/gi,
+  /oklch\(\s*[\d.]+%?\s+[\d.]+\s+[\d.]+\s*(?:\/\s*[\d.]+%?)?\s*\)/gi,
 ];
 
 export function extractColours(text: string): string[] {
@@ -63,6 +64,67 @@ export function hslToRgb(h: number, s: number, l: number): [number, number, numb
   return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
 }
 
+// ---------------------------------------------------------------------------
+// OKLCH → linear RGB conversion
+// ---------------------------------------------------------------------------
+
+function oklchToLinearRgb(L: number, C: number, H: number): [number, number, number] {
+  // L is perceptual lightness 0–1, C is chroma ≥ 0, H is hue in degrees
+  const hRad = (H * Math.PI) / 180;
+  const a = C * Math.cos(hRad);
+  const b = C * Math.sin(hRad);
+
+  // Oklab → LMS (approximate)
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
+
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+
+  // LMS → linear sRGB
+  const r = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+  const g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+  const bVal = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
+  return [r, g, bVal];
+}
+
+function linearToSrgb(c: number): number {
+  return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+}
+
+function srgbToLinear(c: number): number {
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+export function oklchToRgb(L: number, C: number, H: number): [number, number, number] {
+  const [lr, lg, lb] = oklchToLinearRgb(L, C, H);
+  return [
+    clamp(Math.round(linearToSrgb(lr) * 255), 0, 255),
+    clamp(Math.round(linearToSrgb(lg) * 255), 0, 255),
+    clamp(Math.round(linearToSrgb(lb) * 255), 0, 255),
+  ];
+}
+
+function parseOklch(raw: string): { L: number; C: number; H: number; alpha: number } | null {
+  const m = raw
+    .trim()
+    .toLowerCase()
+    .match(/oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+)(%?))?\s*\)/);
+  if (!m) return null;
+  let L = Number(m[1]);
+  if (m[2] === "%") L /= 100;
+  const C = Number(m[3]);
+  const H = Number(m[4]);
+  let alpha = 1;
+  if (m[5] != null) {
+    alpha = Number(m[5]);
+    if (m[6] === "%") alpha /= 100;
+  }
+  return { L, C, H, alpha };
+}
+
 /** Convert any matched colour string to a 6‑ or 8‑digit hex for the swatch. */
 export function toHex(colour: string): string {
   const c = colour.trim().toLowerCase();
@@ -97,6 +159,13 @@ export function toHex(colour: string): string {
   if (hslMatch) {
     const [h, s, l] = [Number(hslMatch[1]), Number(hslMatch[2]), Number(hslMatch[3])];
     const [r, g, b] = hslToRgb(h, s, l);
+    return `#${componentToHex(r)}${componentToHex(g)}${componentToHex(b)}`;
+  }
+
+  // oklch
+  const oklchParsed = parseOklch(colour);
+  if (oklchParsed) {
+    const [r, g, b] = oklchToRgb(oklchParsed.L, oklchParsed.C, oklchParsed.H);
     return `#${componentToHex(r)}${componentToHex(g)}${componentToHex(b)}`;
   }
 
@@ -145,6 +214,13 @@ function parseToRgba(colour: string): [number, number, number, number] {
     return [Math.round(r), Math.round(g), Math.round(b), hslMatch[4] != null ? Number(hslMatch[4]) : 1];
   }
 
+  // oklch
+  const oklchParsed = parseOklch(colour);
+  if (oklchParsed) {
+    const [r, g, b] = oklchToRgb(oklchParsed.L, oklchParsed.C, oklchParsed.H);
+    return [r, g, b, oklchParsed.alpha];
+  }
+
   return [0, 0, 0, 1];
 }
 
@@ -176,9 +252,47 @@ export function toHslString(colour: string): string {
   return a < 1 ? `hsla(${h}, ${s}%, ${l}%, ${a})` : `hsl(${h}, ${s}%, ${l}%)`;
 }
 
+// ---------------------------------------------------------------------------
+// RGB → OKLCH conversion
+// ---------------------------------------------------------------------------
+
+function rgbToOklch(r: number, g: number, b: number): [number, number, number] {
+  // sRGB 0-255 → linear
+  const lr = srgbToLinear(r / 255);
+  const lg = srgbToLinear(g / 255);
+  const lb = srgbToLinear(b / 255);
+
+  // linear sRGB → LMS
+  const l_ = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  const m_ = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  const s_ = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+
+  // LMS → Oklab
+  const L = 0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_;
+  const a = 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_;
+  const bOk = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_;
+
+  // Oklab → OKLCH
+  const C = Math.sqrt(a * a + bOk * bOk);
+  let H = (Math.atan2(bOk, a) * 180) / Math.PI;
+  if (H < 0) H += 360;
+
+  return [L, C, H];
+}
+
+export function toOklchString(colour: string): string {
+  const [r, g, b, a] = parseToRgba(colour);
+  const [L, C, H] = rgbToOklch(r, g, b);
+  const lStr = (L * 100).toFixed(2);
+  const cStr = C.toFixed(4);
+  const hStr = H.toFixed(2);
+  return a < 1 ? `oklch(${lStr}% ${cStr} ${hStr} / ${a})` : `oklch(${lStr}% ${cStr} ${hStr})`;
+}
+
 /** Human‑readable label for the colour format. */
 export function formatLabel(colour: string): string {
   const c = colour.trim().toLowerCase();
+  if (c.startsWith("oklch(")) return "OKLCH";
   if (c.startsWith("hsla(")) return "HSLA";
   if (c.startsWith("hsl(")) return "HSL";
   if (c.startsWith("rgba(")) return "RGBA";

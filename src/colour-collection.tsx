@@ -8,6 +8,7 @@ import {
   removeFromCollection,
   StoredColour,
   toHslString,
+  toOklchString,
   toRgbString,
 } from "./colours";
 
@@ -82,6 +83,11 @@ export default function ColourCollection() {
                       title="Copy as HSL"
                       content={toHslString(colour.value)}
                       shortcut={{ modifiers: ["cmd"], key: "l" }}
+                    />
+                    <Action.CopyToClipboard
+                      title="Copy as OKLCH"
+                      content={toOklchString(colour.value)}
+                      shortcut={{ modifiers: ["cmd"], key: "o" }}
                     />
                   </ActionPanel.Section>
                   <ActionPanel.Section title="Manage">
